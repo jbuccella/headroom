@@ -1602,17 +1602,16 @@ enum AppComposition {
         guard let home = ProviderAccountConfiguration.make(for: account).antigravityHome else {
             return UnavailableAccountProvider(account: account)
         }
-        // The Colab GPU credits window reads the Colab CLI's single login, so only the built-in
-        // account carries it; an extra account never shows another account's credits.
-        guard account.isBuiltIn else {
-            return AntigravityProvider(source: antigravityUsageSource, accountID: account.id, home: home)
-        }
         let preferences = Preferences(defaults: launchDefaults)
+        let accountID = account.id
         return AntigravityProvider(
             source: antigravityUsageSource,
             accountID: account.id,
             home: home,
-            gpuCreditsSource: ColabCLIGPUCreditsSource(),
+            gpuCreditsSource: ColabCLIGPUCreditsSource(
+                command: { preferences.antigravityColabCommand(for: accountID) },
+                isBuiltIn: account.isBuiltIn
+            ),
             gpuCreditsMode: { preferences.antigravityGPUCreditsMode },
             colabTier: { preferences.antigravityColabTier },
             gpuCreditsRefillDay: { preferences.antigravityGPUCreditsRefillDay }
