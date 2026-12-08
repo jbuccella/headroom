@@ -152,6 +152,9 @@ public final class UsageStore {
     /// Settings › In-App Display › "Show Colab GPU balance" (`Preferences.showsAntigravityColabCredits`).
     /// Mac popover only: the balance never reaches the menu bar, widgets, phone or reminders.
     public private(set) var showsAntigravityColabCredits: Bool
+    /// Each Antigravity account's typed Colab billing day (`Preferences.antigravityColabBillingDays`),
+    /// observed so the card's refill countdown redraws as soon as the day changes (KTD3).
+    public private(set) var antigravityColabBillingDays: [AccountID: Int]
     /// KTD14: notification preferences, mirrored so the Notifications pane edits through
     /// the store the way `meterStyle` does.
     public private(set) var useItUpRemindersEnabled: Bool
@@ -400,6 +403,7 @@ public final class UsageStore {
         self.showsAntigravityFiveHourWindows = preferences.showsAntigravityFiveHourWindows
         self.showsAntigravityOtherWeeklyRow = preferences.showsAntigravityOtherWeeklyRow
         self.showsAntigravityColabCredits = preferences.showsAntigravityColabCredits
+        self.antigravityColabBillingDays = preferences.antigravityColabBillingDays
         self.useItUpRemindersEnabled = preferences.useItUpRemindersEnabled
         self.bankedResetNotificationsEnabled = preferences.bankedResetNotificationsEnabled
         self.reminderRules = preferences.reminderRules
@@ -868,12 +872,15 @@ public final class UsageStore {
     }
 
     /// Turning it on reads Antigravity now so the line appears without waiting for a poll.
-    /// Turning it off takes effect on the next read; the popover hides the line at once. No
-    /// phone or widget export: nothing outside the Mac popover shows the balance.
+    /// Turning it off takes effect on the next read; the popover hides the line at once. The
+    /// phone's Antigravity card shows the same line, so either way it exports to the phone
+    /// (Colab refill plan KTD6: with the switch off the capture carries no Colab value). No
+    /// widget export: no widget, Lock Screen or menu-bar surface shows the balance.
     public func setShowsAntigravityColabCredits(_ shows: Bool) {
         guard showsAntigravityColabCredits != shows else { return }
         preferences.showsAntigravityColabCredits = shows
         showsAntigravityColabCredits = shows
+        exportPhoneSyncSnapshot()
         if shows && providerOrder.contains(.antigravity) {
             refreshProviderNow(.antigravity)
         }
@@ -891,6 +898,38 @@ public final class UsageStore {
         preferences.setAntigravityColabCommand(command, for: accountID)
         if showsAntigravityColabCredits && providerOrder.contains(.antigravity) {
             refreshProviderNow(.antigravity)
+        }
+    }
+
+    /// One Antigravity account's Colab billing day, from the observed mirror (KTD3).
+    public func antigravityColabBillingDay(for accountID: AccountID) -> Int? {
+        antigravityColabBillingDays[accountID]
+    }
+
+    /// Nil or a day outside 1...31 clears it. The refill countdown reaches the phone, so a
+    /// change exports; an unchanged value writes nothing.
+    public func setAntigravityColabBillingDay(_ day: Int?, for accountID: AccountID) {
+        let valid = ColabRefillSchedule.validDay(day)
+        guard antigravityColabBillingDays[accountID] != valid else { return }
+        preferences.setAntigravityColabBillingDay(valid, for: accountID)
+        antigravityColabBillingDays[accountID] = valid
+        exportPhoneSyncSnapshot()
+    }
+
+    /// `removeAccount` only (KTD3); the caller's detach exports.
+    func purgeAntigravityColabBillingDay(for accountID: AccountID) {
+        guard antigravityColabBillingDays[accountID] != nil else { return }
+        preferences.setAntigravityColabBillingDay(nil, for: accountID)
+        antigravityColabBillingDays[accountID] = nil
+    }
+
+    /// The start of the account's next Colab refill day on or after today, or nil without a
+    /// billing day (`ColabRefillSchedule.nextRefillDay`).
+    public func nextColabRefillDay(
+        for accountID: AccountID, now: Date = Date(), calendar: Calendar = ColabRefillSchedule.calendar
+    ) -> Date? {
+        antigravityColabBillingDay(for: accountID).flatMap {
+            ColabRefillSchedule.nextRefillDay(billingDay: $0, now: now, calendar: calendar)
         }
     }
 
