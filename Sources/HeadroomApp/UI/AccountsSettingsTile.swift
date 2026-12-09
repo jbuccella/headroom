@@ -112,6 +112,11 @@ struct AccountsSettingsTile: View {
         SettingsTile {
             ForEach(store.registeredProviderOrder, id: \.self) { providerID in
                 providerGroup(providerID)
+                    .dropDestination(for: String.self) { items, _ in
+                        guard let raw = items.first else { return false }
+                        store.moveService(ProviderID(raw), before: providerID)
+                        return true
+                    }
             }
 
             VStack(alignment: .leading, spacing: SettingsMetrics.labelToControl) {
@@ -282,6 +287,12 @@ struct AccountsSettingsTile: View {
         VStack(alignment: .leading, spacing: SettingsMetrics.withinGroup) {
             HStack(spacing: 12) {
                 HStack(spacing: 7) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(SettingsType.help)
+                        .foregroundStyle(.tertiary)
+                        .help("Drag to reorder \(displayName)")
+                        .accessibilityLabel("Reorder \(displayName)")
+                        .draggable(providerID.raw)
                     ProviderLogoView(providerID: providerID, size: 15)
                     SettingsGroupLabel(displayName)
                 }
