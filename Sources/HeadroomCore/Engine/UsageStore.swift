@@ -495,9 +495,13 @@ public final class UsageStore {
         var order = current.filter { $0 != id }
         let index = target.flatMap { order.firstIndex(of: $0) } ?? order.endIndex
         order.insert(id, at: index)
+        guard order != current else { return }
         // Preserve temporarily unregistered IDs rather than forgetting their preference.
         savedServiceOrder = (order + savedServiceOrder.filter { !order.contains($0) }).uniqued()
         preferences.serviceOrder = savedServiceOrder
+        // The Mac widget, the v3 key and the phone manifest all carry this order.
+        exportWidgetSnapshot()
+        exportPhoneSyncSnapshot()
     }
 
     public var apiSpendProviderOrder: [ProviderID] {
