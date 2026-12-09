@@ -101,9 +101,10 @@ enum PillShelfModel {
         return PillCardGeometry(pill: .compact, showsCarets: false, showsName: showsName)
     }
 
-    /// The last pill cannot leave the menu bar; a shelf card can always go up.
+    /// Any pill can leave the menu bar, the last one included: the store returns to the
+    /// automatic summary when none is left, as the card's x button does.
     static func canLeave(_ origin: PillShelfSlot, shownCount: Int) -> Bool {
-        origin.shelf == .notShown || shownCount > 1
+        true
     }
 
     static func origin(of id: ProviderID, shown: [ProviderID], notShown: [ProviderID]) -> PillShelfSlot? {
@@ -115,8 +116,8 @@ enum PillShelfModel {
     /// Where the dragged card would land. The pointer's row picks the shelf; across the menu
     /// bar row the card's horizontal travel picks the slot, rounded at each midpoint. The
     /// shelf keeps canonical provider order, so a card dropped there always returns to its
-    /// own slot. The last pill cannot leave the menu bar, and a shelf card dragged onto a
-    /// full menu bar keeps its shelf slot, so it slides back on release.
+    /// own slot. A shelf card dragged onto a full menu bar keeps its shelf slot, so it
+    /// slides back on release.
     static func drop(
         for id: ProviderID,
         shown: [ProviderID],
@@ -182,7 +183,7 @@ enum PillShelfModel {
             guard canEnterMenuBar(origin, shownCount: shown.count) else { return .none }
             return .add(id, before: shown.indices.contains(drop.index) ? shown[drop.index] : nil)
         case (.menuBar, .notShown):
-            return shown.count > 1 ? .remove(id) : .none
+            return .remove(id)
         case (.notShown, .notShown):
             return .none
         }

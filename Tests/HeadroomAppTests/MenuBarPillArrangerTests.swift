@@ -89,13 +89,15 @@ struct MenuBarPillArrangerTests {
                                       drop: PillShelfSlot(shelf: .notShown, index: 1)) == .remove(.codex))
     }
 
-    @Test func theLastPillCannotLeaveTheMenuBar() {
+    /// Matches the card's x button: the last pill can leave, and the store then returns to
+    /// the automatic summary.
+    @Test func theLastPillCanLeaveTheMenuBar() {
         let shown: [ProviderID] = [.codex]
         let notShown: [ProviderID] = [.claude, grok, cursor]
         #expect(drop(.codex, shown: shown, notShown: notShown, dx: 0, inNotShown: true)
-            == PillShelfSlot(shelf: .menuBar, index: 0))
+            == PillShelfSlot(shelf: .notShown, index: 1))
         #expect(PillShelfModel.commit(for: .codex, shown: shown, notShown: notShown,
-                                      drop: PillShelfSlot(shelf: .notShown, index: 1)) == .none)
+                                      drop: PillShelfSlot(shelf: .notShown, index: 1)) == .remove(.codex))
     }
 
     @Test func releasingWhereTheCardStartedWritesNothing() {

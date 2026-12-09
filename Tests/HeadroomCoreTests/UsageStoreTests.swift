@@ -1421,6 +1421,23 @@ struct UsageStoreTests {
         #expect(reloaded.menuBarWindowChoice(for: .codex) == .fiveHour)
     }
 
+    @Test func removingTheLastMenuBarPillReturnsToAutomaticSummary() {
+        let preferences = freshPreferences()
+        let ids: [ProviderID] = [.claude, .codex]
+        let providers: [any UsageProvider] = ids.map {
+            StubProvider(id: $0, displayName: $0.raw, snapshot: .pending(for: $0))
+        }
+        let store = UsageStore(providers: providers, preferences: preferences)
+        for id in ids { store.addMenuBarProvider(id) }
+        store.removeMenuBarProvider(.claude)
+        #expect(store.selectedMenuBarProviders == [.codex])
+        store.removeMenuBarProvider(.codex)
+        #expect(store.menuBarFillSource == .auto)
+        #expect(store.selectedMenuBarProviders.isEmpty)
+        let reloaded = UsageStore(providers: providers, preferences: preferences)
+        #expect(reloaded.menuBarFillSource == .auto)
+    }
+
     @Test func serviceOrderPersistsAndDrivesPopoverOrder() {
         let preferences = freshPreferences()
         let ids: [ProviderID] = [.claude, .codex, .grok]
@@ -1505,7 +1522,6 @@ struct UsageStoreTests {
         #expect(store.selectedMenuBarProviders == [.codex, .claude])
         store.setSurfaceEnabled(false, for: .codexSubscription)
         #expect(store.selectedMenuBarProviders == [.claude])
-        store.removeMenuBarProvider(.claude)
         store.addMenuBarProvider(.codex)
         store.addMenuBarProvider(ProviderID("unknown"))
         store.moveMenuBarProvider(.claude, before: ProviderID("unknown"))
@@ -1514,8 +1530,9 @@ struct UsageStoreTests {
         store.setSurfaceEnabled(true, for: .codexSubscription)
         #expect(store.selectedMenuBarProviders == [.codex, .claude])
         store.removeMenuBarProvider(.codex)
-        store.removeMenuBarProvider(.claude)
         #expect(store.selectedMenuBarProviders == [.claude])
+        store.removeMenuBarProvider(.claude)
+        #expect(store.menuBarFillSource == .auto)
         store.setMenuBarFillSource(.auto)
         #expect(store.selectedMenuBarProviders.isEmpty)
         #expect(store.menuBarMeters.count == 1)

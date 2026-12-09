@@ -654,8 +654,7 @@ struct MenuBarSettingsPane: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .disabled(selected.count == 1)
-                    .help(selected.count == 1 ? "Keep one pill, or choose the automatic summary below" : "Remove \(name(id)) pill")
+                    .help(selected.count == 1 ? "Remove \(name(id)) pill and return to the automatic summary" : "Remove \(name(id)) pill")
                     .accessibilityLabel("Remove \(name(id)) pill")
                     .transition(cardPartTransition)
                 } else {
