@@ -745,13 +745,12 @@ public final class UsageStore {
         if let target { moveMenuBarProvider(id, before: target) }
     }
 
+    /// Removes a pill. Removing the last one returns to the automatic summary gauge.
     public func removeMenuBarProvider(_ id: ProviderID) {
-        // Keep an explicit escape to the automatic summary instead of silently
-        // switching modes when the last visible provider is removed.
-        guard selectedMenuBarProviders.count > 1,
-              var selected = menuBarFillSource.providerIDs,
+        guard var selected = menuBarFillSource.providerIDs,
               selected.remove(id) != nil else { return }
-        setMenuBarFillSource(.providers(selected))
+        let remaining = selectedMenuBarProviders.filter { $0 != id }
+        setMenuBarFillSource(remaining.isEmpty ? .auto : .providers(selected))
     }
 
     /// A nil target appends the dragged pill. Ignore external/stale drop payloads.
